@@ -1,0 +1,280 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Arsitektur Theme Dinamis berbasis CSS Variables */
+[data-snap-theme='classic-romantic'] {
+    --bg-primary: #faf6f2;
+    --surface: #ffffff;
+    --text-primary: #2f2524;
+    --text-muted: #7a6865;
+    --accent-color: #b97a7e;
+    --accent-soft: rgba(185, 122, 126, 0.14);
+    --card-border: #e8d9d6;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --card-radius: 1.25rem;
+    --card-shadow: 0 8px 28px -12px rgba(95, 58, 56, 0.16);
+}
+
+[data-snap-theme='garden-sage'] {
+    --bg-primary: #f4f6f0;
+    --surface: #ffffff;
+    --text-primary: #253329;
+    --text-muted: #637367;
+    --accent-color: #6b8e76;
+    --accent-soft: rgba(107, 142, 118, 0.15);
+    --card-border: #dce4d7;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --card-radius: 1.25rem;
+    --card-shadow: 0 8px 28px -12px rgba(48, 74, 54, 0.15);
+}
+
+[data-snap-theme='modern-minimalist'] {
+    --bg-primary: #f8fafc;
+    --surface: #ffffff;
+    --text-primary: #0f172a;
+    --text-muted: #64748b;
+    --accent-color: #111827;
+    --accent-soft: rgba(17, 24, 39, 0.08);
+    --card-border: #e2e8f0;
+    --font-heading: 'Instrument Sans', system-ui, sans-serif;
+    --card-radius: 0.75rem;
+    --card-shadow: 0 4px 18px -8px rgba(15, 23, 42, 0.1);
+}
+
+[data-snap-theme='cheerful-pastel'] {
+    --bg-primary: #fff7f3;
+    --surface: #ffffff;
+    --text-primary: #3a2622;
+    --text-muted: #8a6b63;
+    --accent-color: #e8856b;
+    --accent-soft: rgba(232, 133, 107, 0.16);
+    --card-border: #f7ddd3;
+    --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --card-radius: 1.5rem;
+    --card-shadow: 0 10px 30px -12px rgba(232, 133, 107, 0.22);
+}
+
+[data-snap-theme='luxury-night'] {
+    --bg-primary: #0f172a;
+    --surface: #1e293b;
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent-color: #d4af37;
+    --accent-soft: rgba(212, 175, 55, 0.16);
+    --card-border: #334155;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --card-radius: 1.25rem;
+    --card-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.65);
+}
+
+[data-snap-theme='floral-bloom'] {
+    --bg-primary: #fdf7f8;
+    --surface: #ffffff;
+    --text-primary: #3d1f2b;
+    --text-muted: #84606e;
+    --accent-color: #c85c7e;
+    --accent-soft: rgba(200, 92, 126, 0.14);
+    --card-border: #f1d4de;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --card-radius: 1.5rem;
+    --card-shadow: 0 10px 30px -12px rgba(168, 72, 104, 0.18);
+}
+
+[data-snap-theme='adat-jawa'] {
+    --bg-primary: #241710;
+    --surface: #322117;
+    --text-primary: #f7ecdc;
+    --text-muted: #c7b299;
+    --accent-color: #d4a74a;
+    --accent-soft: rgba(212, 167, 74, 0.18);
+    --card-border: #543a28;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --card-radius: 1.25rem;
+    --card-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.65);
+}
+
+[data-snap-theme='adat-mandailing'] {
+    --bg-primary: #181011;
+    --surface: #281518;
+    --text-primary: #fdf5ec;
+    --text-muted: #cfaea8;
+    --accent-color: #e0a83a;
+    --accent-soft: rgba(224, 168, 58, 0.18);
+    --card-border: #6e222b;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --card-radius: 1.15rem;
+    --card-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.72);
+}
+
+[data-snap-theme='adat-aceh'] {
+    --bg-primary: #0c221a;
+    --surface: #143227;
+    --text-primary: #f7f3e8;
+    --text-muted: #a1beb2;
+    --accent-color: #dfb448;
+    --accent-soft: rgba(223, 180, 72, 0.18);
+    --card-border: #265341;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --card-radius: 1.25rem;
+    --card-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.68);
+}
+
+[data-snap-theme='simple-geometric'] {
+    --bg-primary: #f5f7fa;
+    --surface: #ffffff;
+    --text-primary: #1e293b;
+    --text-muted: #64748b;
+    --accent-color: #3b5b76;
+    --accent-soft: rgba(59, 91, 118, 0.12);
+    --card-border: #dce4ee;
+    --font-heading: 'Instrument Sans', system-ui, sans-serif;
+    --card-radius: 0.875rem;
+    --card-shadow: 0 6px 22px -10px rgba(30, 41, 59, 0.12);
+}
+
+[data-snap-theme='random-geometric'] {
+    --bg-primary: #fbf9f5;
+    --surface: #ffffff;
+    --text-primary: #1f2421;
+    --text-muted: #6b726e;
+    --accent-color: #d95d39;
+    --accent-soft: rgba(217, 93, 57, 0.14);
+    --card-border: #eae2d6;
+    --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --card-radius: 1.35rem;
+    --card-shadow: 0 10px 28px -12px rgba(31, 36, 33, 0.14);
+}
+
+.snap-theme-root {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 280ms ease, color 280ms ease;
+}
+
+.snap-card {
+    background-color: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+}
+
+.snap-heading {
+    font-family: var(--font-heading);
+    color: var(--text-primary);
+}
+
+.snap-muted {
+    color: var(--text-muted);
+}
+
+.snap-btn-accent {
+    background-color: var(--accent-color);
+    color: #ffffff;
+}
+
+[data-snap-theme='luxury-night'] .snap-btn-accent,
+[data-snap-theme='adat-jawa'] .snap-btn-accent,
+[data-snap-theme='adat-mandailing'] .snap-btn-accent,
+[data-snap-theme='adat-aceh'] .snap-btn-accent {
+    color: #14110f;
+}
+
+.snap-badge-accent {
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+.snap-input {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--card-border);
+}
+
+.snap-input:focus {
+    border-color: var(--accent-color);
+}
+
+/* Micro-interactions */
+@keyframes snapFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes snapPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.75);
+    }
+    70% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes snapSparkleFloat {
+    0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.6);
+    }
+    40% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-22px) scale(1.1);
+    }
+}
+
+.snap-fade-up {
+    animation: snapFadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.snap-celebrate-pop {
+    animation: snapPop 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.snap-sparkle {
+    animation: snapSparkleFloat 1100ms ease-out infinite;
+}
+
+/* Print-ready Poster Styling */
+@media print {
+    @page {
+        margin: 0;
+    }
+
+    html,
+    body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .poster-sheet {
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+}
