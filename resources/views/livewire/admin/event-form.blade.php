@@ -290,22 +290,39 @@
                         </template>
 
                         <template x-if="previewMode === 'camera'">
-                            <div class="flex min-h-[530px] flex-col justify-between bg-slate-950 p-4 text-white">
-                                <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-                                    <span class="text-[11px] font-semibold" style="color: var(--accent-color);">{{ $couple_names ?: 'Budi & Ani' }}</span>
-                                    <span class="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold">Sisa {{ $max_photos ?: 10 }} / {{ $max_photos ?: 10 }}</span>
-                                </div>
+                            <div class="relative min-h-[530px] p-4">
+                                <x-guest.theme-ornament :theme-key="$theme" />
+                                <div class="snap-card relative z-10 flex flex-col justify-between p-4">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div>
+                                                <p class="snap-muted text-[9px] font-semibold uppercase tracking-wider">Kamera Sekali Pakai</p>
+                                                <p class="snap-heading text-xs font-bold">Kuota {{ $max_photos ?: 10 }} Foto / Orang</p>
+                                            </div>
+                                            <span class="snap-badge-accent rounded-full px-2.5 py-1 text-[10px] font-bold">
+                                                Sisa {{ $max_photos ?: 10 }} / {{ $max_photos ?: 10 }}
+                                            </span>
+                                        </div>
+                                        <div class="mt-2.5 grid grid-cols-10 gap-1">
+                                            @for ($i = 0; $i < 10; $i++)
+                                                <span class="h-1.5 rounded-full" style="background-color: {{ $i < 3 ? 'var(--accent-color)' : 'rgba(148,163,184,0.35)' }};"></span>
+                                            @endfor
+                                        </div>
+                                    </div>
 
-                                <div class="my-3 flex flex-1 items-center justify-center rounded-2xl border border-white/10 bg-slate-900/90 p-6 text-center">
-                                    <p class="text-xs text-slate-400">Viewfinder Kamera Layar Penuh</p>
-                                </div>
+                                    <div class="relative my-3 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-2xl bg-slate-900 p-5 text-center text-white">
+                                        <span class="absolute left-2.5 top-2.5 rounded-full bg-black/45 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-300">EXP 04/{{ str_pad((string) ($max_photos ?: 10), 2, '0', STR_PAD_LEFT) }}</span>
+                                        <span class="absolute right-2.5 top-2.5 rounded-full bg-black/45 px-2 py-0.5 text-[9px] font-semibold text-white">↻ Belakang</span>
+                                        <p class="text-[11px] text-slate-300">Viewfinder Kamera Tamu</p>
+                                    </div>
 
-                                <div class="flex items-center justify-between px-4 pb-2">
-                                    <span class="rounded-xl border border-white/20 bg-white/10 px-2.5 py-2 text-[10px]">Galeri</span>
-                                    <span class="flex h-14 w-14 items-center justify-center rounded-full border-4 border-white p-1">
-                                        <span class="h-full w-full rounded-full bg-white"></span>
-                                    </span>
-                                    <span class="rounded-xl border border-white/20 bg-white/10 px-2.5 py-2 text-[10px]">HP</span>
+                                    <div class="grid grid-cols-3 items-center pt-1 text-center">
+                                        <span class="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border text-[9px] font-semibold" style="border-color: var(--card-border);">Foto</span>
+                                        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-4 p-1" style="border-color: var(--accent-color);">
+                                            <span class="snap-btn-accent block h-full w-full rounded-full"></span>
+                                        </span>
+                                        <span class="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border text-[9px] font-semibold" style="border-color: var(--card-border);">Flip</span>
+                                    </div>
                                 </div>
                             </div>
                         </template>

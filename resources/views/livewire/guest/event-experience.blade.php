@@ -99,7 +99,7 @@
     @else
         <!-- Top Navigation Bar untuk Tamu Aktif -->
         <div class="sticky top-0 z-30 border-b backdrop-blur-md" style="border-color: var(--card-border); background-color: var(--surface);">
-            <div class="mx-auto flex max-w-md items-center justify-between px-4 py-3">
+            <div class="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3">
                 <div class="min-w-0">
                     <p class="truncate text-xs font-semibold uppercase tracking-wider" style="color: var(--accent-color);">
                         {{ $event->couple_names }}
@@ -109,7 +109,16 @@
                     </p>
                 </div>
 
-                <div class="flex items-center gap-1.5 rounded-xl p-1" style="background-color: var(--bg-primary);">
+                <div class="flex shrink-0 items-center gap-1 rounded-xl p-1" style="background-color: var(--bg-primary);">
+                    @if ($event->enable_greeting_video && ! $guestSession->has_recorded_video)
+                        <button
+                            type="button"
+                            wire:click="setStage('video')"
+                            class="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition {{ $stage === 'video' ? 'snap-btn-accent shadow-xs' : 'snap-muted' }}"
+                        >
+                            Ucapan
+                        </button>
+                    @endif
                     <button
                         type="button"
                         wire:click="setStage('camera')"
@@ -139,58 +148,183 @@
                     maxSeconds: 30,
                     eventId: {{ $event->id }}
                 })"
-                class="relative mx-auto max-w-md px-4 py-6"
+                class="relative mx-auto max-w-md px-4 py-5"
             >
-                <div class="snap-card snap-fade-up overflow-hidden p-5">
-                    <div class="text-center">
-                        <span class="snap-badge-accent inline-block rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
-                            Video Ucapan (Maks 30 Detik)
-                        </span>
-                        <h2 class="snap-heading mt-2 text-lg font-bold">
-                            Halo {{ $guestSession->guest_name }}, ayo buat ucapan singkat untuk {{ $event->couple_names }}!
-                        </h2>
+                <x-guest.theme-ornament :theme-key="$event->theme" />
+
+                <div class="snap-card snap-fade-up relative z-10 overflow-hidden p-4 sm:p-5">
+                    <!-- Header Kartu Video -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="snap-badge-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
+                                <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                                Video Ucapan • Maks 30 Detik
+                            </span>
+                            <h2 class="snap-heading mt-2 text-lg font-bold leading-snug">
+                                Kirim Ucapan untuk {{ $event->couple_names }}
+                            </h2>
+                            <p class="snap-muted mt-0.5 text-xs">
+                                Rekam doa atau pesan hangat singkat dari {{ $guestSession->guest_name }}.
+                            </p>
+                        </div>
                     </div>
 
-                    <div class="relative mt-4 aspect-[3/4] w-full overflow-hidden rounded-2xl bg-slate-950">
-                        <!-- Live Preview -->
+                    <!-- Kotak Viewfinder Video (Abu-abu saat belum diizinkan) -->
+                    <div
+                        class="relative mt-4 aspect-[3/4] w-full overflow-hidden rounded-2xl transition-colors duration-300"
+                        :class="(!cameraReady && !switchingCamera && !previewUrl)
+                            ? 'border-2 border-dashed border-slate-300 bg-slate-200'
+                            : 'bg-slate-950 shadow-inner ring-1 ring-black/10'"
+                    >
+                        <!-- Live Video Stream -->
                         <video
                             x-ref="liveVideo"
-                            x-show="!previewUrl"
+                            x-show="cameraReady && !previewUrl"
                             playsinline
                             muted
                             autoplay
-                            class="h-full w-full -scale-x-100 object-cover"
+                            class="h-full w-full object-cover"
+                            :class="facingMode === 'user' ? '-scale-x-100' : ''"
                         ></video>
 
-                        <!-- Recorded Preview -->
+                        <!-- Pratinjau Hasil Rekaman -->
                         <video
                             x-ref="previewVideo"
                             x-show="previewUrl"
                             x-bind:src="previewUrl"
                             playsinline
                             controls
-                            class="h-full w-full object-cover"
+                            preload="metadata"
+                            class="h-full w-full bg-black object-cover"
                             style="display: none;"
                         ></video>
 
-                        <!-- Countdown Badge -->
+                        <!-- Kotak Abu-Abu Permintaan Izin Kamera (Tampil terus sampai diizinkan) -->
                         <div
-                            x-show="recording"
-                            class="absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-2 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md"
+                            x-show="!cameraReady && !switchingCamera && !previewUrl"
+                            :class="deniedPulse ? 'snap-shake' : ''"
+                            class="absolute inset-0 flex flex-col items-center justify-center bg-slate-200 p-6 text-center text-slate-700"
+                        >
+                            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-300/80 text-slate-600 shadow-inner">
+                                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+
+                            <h3
+                                class="mt-4 text-base font-bold text-slate-800"
+                                x-text="requestingCamera ? 'Meminta Izin Kamera...' : 'Izin Kamera Diperlukan'"
+                            ></h3>
+
+                            <p
+                                class="mt-1.5 max-w-[260px] text-xs leading-relaxed text-slate-600"
+                                x-text="cameraError || 'Izinkan akses kamera & mikrofon agar Anda dapat merekam video ucapan.'"
+                            ></p>
+
+                            <button
+                                type="button"
+                                @click="requestCamera(false)"
+                                :disabled="requestingCamera"
+                                class="snap-btn-accent mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs font-bold shadow-md transition active:scale-95 disabled:opacity-60"
+                            >
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                <span x-text="requestingCamera ? 'Menunggu Izin...' : 'Izinkan Kamera'"></span>
+                            </button>
+
+                            <p
+                                x-show="permissionDenied && !requestingCamera"
+                                class="mt-3.5 max-w-[265px] rounded-xl bg-white/80 px-3 py-2 text-[11px] leading-snug text-slate-600 shadow-2xs"
+                                style="display: none;"
+                            >
+                                Jika popup tidak muncul, ketuk ikon <strong>gembok / pengaturan</strong> di bilah alamat browser atas, aktifkan <strong>Kamera</strong>, lalu ketuk <strong>Izinkan Kamera</strong>.
+                            </p>
+                        </div>
+
+                        <!-- Transisi Balik Kamera -->
+                        <div
+                            x-show="switchingCamera && !previewUrl"
+                            class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/75 text-white backdrop-blur-xs"
                             style="display: none;"
                         >
-                            <span class="h-2 w-2 animate-pulse rounded-full bg-white"></span>
-                            <span x-text="'Merekam • ' + remainingSeconds + 'd'"></span>
+                            <svg class="h-8 w-8 animate-spin text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span class="mt-2 text-xs font-medium text-slate-200">Membalik kamera...</span>
+                        </div>
+
+                        <!-- HUD Kamera Video Aktif -->
+                        <div x-show="cameraReady && !previewUrl" class="pointer-events-none absolute inset-0" style="display: none;">
+                            <!-- Progress Bar Durasi Rekam -->
+                            <div x-show="recording" class="absolute inset-x-0 top-0 h-1.5 bg-white/20" style="display: none;">
+                                <div
+                                    class="h-full bg-rose-500 transition-all duration-1000 ease-linear"
+                                    :style="'width: ' + progressPercent + '%'"
+                                ></div>
+                            </div>
+
+                            <!-- Garis Sudut Viewfinder -->
+                            <div class="absolute left-3.5 top-12 h-5 w-5 rounded-tl-lg border-l-2 border-t-2 border-white/40"></div>
+                            <div class="absolute right-3.5 top-12 h-5 w-5 rounded-tr-lg border-r-2 border-t-2 border-white/40"></div>
+                            <div class="absolute bottom-3.5 left-3.5 h-5 w-5 rounded-bl-lg border-b-2 border-l-2 border-white/40"></div>
+                            <div class="absolute bottom-3.5 right-3.5 h-5 w-5 rounded-br-lg border-b-2 border-r-2 border-white/40"></div>
+
+                            <!-- Baris Status Atas -->
+                            <div class="pointer-events-auto absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                                <div
+                                    x-show="!recording"
+                                    class="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md"
+                                >
+                                    <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                                    <span x-text="hasAudio ? 'Siap • 00:30' : 'Siap • Tanpa Suara'"></span>
+                                </div>
+
+                                <div
+                                    x-show="recording"
+                                    class="inline-flex items-center gap-2 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-lg"
+                                    style="display: none;"
+                                >
+                                    <span class="h-2 w-2 animate-pulse rounded-full bg-white"></span>
+                                    <span>REC</span>
+                                    <span class="font-mono" x-text="formatClock(elapsedSeconds) + ' / ' + formatClock(maxSeconds)"></span>
+                                </div>
+
+                                <!-- Tombol Cepat Flip Kamera di Sudut Atas -->
+                                <button
+                                    type="button"
+                                    x-show="!recording"
+                                    @click="switchCamera()"
+                                    :disabled="switchingCamera"
+                                    class="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-black/70 active:scale-95"
+                                    title="Balik Kamera Depan / Belakang"
+                                >
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span x-text="facingMode === 'user' ? 'Depan' : 'Belakang'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Badge Pratinjau Hasil Rekaman -->
+                        <div
+                            x-show="previewUrl && !showCelebration"
+                            class="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md"
+                            style="display: none;"
+                        >
+                            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                            <span x-text="'Pratinjau • ' + recordedDuration + ' detik'"></span>
                         </div>
 
                         <!-- Celebration Overlay -->
                         <div
                             x-show="showCelebration"
                             x-transition.opacity
-                            class="absolute inset-0 flex flex-col items-center justify-center bg-emerald-600/95 text-white"
+                            class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-emerald-600/95 text-white"
                             style="display: none;"
                         >
-                            <div class="relative flex flex-col items-center snap-celebrate-pop">
+                            <div class="snap-celebrate-pop relative flex flex-col items-center">
                                 <span class="snap-sparkle absolute -left-8 -top-4 h-2.5 w-2.5 rounded-full bg-amber-300"></span>
                                 <span class="snap-sparkle absolute -right-8 -top-2 h-2 w-2 rounded-full bg-rose-200" style="animation-delay: 200ms;"></span>
                                 <span class="snap-sparkle absolute -bottom-2 -right-6 h-2.5 w-2.5 rounded-full bg-white" style="animation-delay: 400ms;"></span>
@@ -201,81 +335,133 @@
                                 <p class="mt-1 text-xs text-emerald-100">Membuka kamera foto...</p>
                             </div>
                         </div>
-
-                        <!-- Camera Error / Fallback Overlay -->
-                        <div
-                            x-show="cameraError && !previewUrl"
-                            class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/95 p-6 text-center text-white"
-                            style="display: none;"
-                        >
-                            <p class="text-sm leading-relaxed text-slate-200" x-text="cameraError"></p>
-                            <label class="snap-btn-accent mt-4 cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold">
-                                Rekam Pakai Kamera HP
-                                <input type="file" accept="video/*" capture="user" @change="handleNativeFallback" class="hidden">
-                            </label>
-                        </div>
                     </div>
 
                     <p x-show="uploadError" x-text="uploadError" class="mt-3 text-center text-xs font-medium text-rose-500" style="display: none;"></p>
 
-                    <div class="mt-5 space-y-2.5">
+                    <!-- Kontrol Perekaman Video -->
+                    <div class="mt-4">
                         <template x-if="!previewUrl">
                             <div>
-                                <button
-                                    type="button"
-                                    x-show="!recording && !cameraError"
-                                    @click="startRecording()"
-                                    class="snap-btn-accent w-full rounded-xl py-3.5 text-sm font-semibold transition active:scale-[0.98]"
-                                >
-                                    Mulai Rekam Ucapan
-                                </button>
-                                <button
-                                    type="button"
-                                    x-show="recording"
-                                    @click="stopRecording()"
-                                    class="w-full rounded-xl bg-rose-600 py-3.5 text-sm font-semibold text-white transition hover:bg-rose-700 active:scale-[0.98]"
-                                    style="display: none;"
-                                >
-                                    Selesai Merekam
-                                </button>
+                                <div class="grid grid-cols-3 items-center">
+                                    <!-- Kiri: Lewati -->
+                                    <div class="flex justify-start">
+                                        <button
+                                            type="button"
+                                            wire:click="skipVideo"
+                                            :disabled="recording"
+                                            class="flex flex-col items-center gap-1 rounded-2xl px-3 py-2 text-xs font-semibold transition active:scale-95 disabled:opacity-40"
+                                            style="color: var(--text-muted);"
+                                        >
+                                            <span class="flex h-11 w-11 items-center justify-center rounded-2xl border transition" style="border-color: var(--card-border); background-color: var(--bg-primary); color: var(--text-primary);">
+                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                                                </svg>
+                                            </span>
+                                            <span class="text-[11px]">Lewati</span>
+                                        </button>
+                                    </div>
+
+                                    <!-- Tengah: Tombol Shutter Rekam / Berhenti -->
+                                    <div class="flex flex-col items-center">
+                                        <button
+                                            type="button"
+                                            x-show="!recording"
+                                            @click="startRecording()"
+                                            :disabled="!cameraReady"
+                                            class="flex h-[74px] w-[74px] items-center justify-center rounded-full border-4 p-1.5 shadow-sm transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
+                                            :class="cameraReady ? 'border-rose-500/80' : 'border-slate-300'"
+                                            title="Mulai Rekam Video"
+                                        >
+                                            <span
+                                                class="h-full w-full rounded-full transition"
+                                                :class="cameraReady ? 'bg-rose-600 shadow-inner' : 'bg-slate-400'"
+                                            ></span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            x-show="recording"
+                                            @click="stopRecording()"
+                                            class="flex h-[74px] w-[74px] items-center justify-center rounded-full border-4 border-rose-500 p-4 shadow-md transition active:scale-90"
+                                            style="display: none;"
+                                            title="Selesai Merekam"
+                                        >
+                                            <span class="h-full w-full rounded-md bg-rose-600"></span>
+                                        </button>
+                                    </div>
+
+                                    <!-- Kanan: Flip Kamera Depan / Belakang -->
+                                    <div class="flex justify-end">
+                                        <button
+                                            type="button"
+                                            @click="switchCamera()"
+                                            :disabled="!cameraReady || recording || switchingCamera"
+                                            class="flex flex-col items-center gap-1 rounded-2xl px-3 py-2 text-xs font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                                            style="color: var(--text-muted);"
+                                            title="Balik Kamera Depan / Belakang"
+                                        >
+                                            <span class="flex h-11 w-11 items-center justify-center rounded-2xl border transition" style="border-color: var(--card-border); background-color: var(--bg-primary); color: var(--text-primary);">
+                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                                </svg>
+                                            </span>
+                                            <span class="text-[11px]" x-text="facingMode === 'user' ? 'Depan' : 'Belakang'"></span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <p
+                                    class="snap-muted mt-2 text-center text-[11px] font-medium"
+                                    x-text="!cameraReady
+                                        ? 'Izinkan kamera terlebih dahulu untuk mulai merekam'
+                                        : (recording ? 'Sedang merekam... Ketuk tombol tengah untuk berhenti' : 'Ketuk tombol merah untuk merekam ucapan')"
+                                ></p>
                             </div>
                         </template>
 
                         <template x-if="previewUrl">
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-2.5">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button
+                                        type="button"
+                                        @click="retake()"
+                                        :disabled="uploading"
+                                        class="inline-flex items-center justify-center gap-1.5 rounded-xl border py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50"
+                                        style="border-color: var(--card-border); color: var(--text-primary);"
+                                    >
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                        </svg>
+                                        <span>Rekam Ulang</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        @click="uploadVideo()"
+                                        :disabled="uploading"
+                                        class="snap-btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl py-3 text-sm font-semibold shadow-sm transition active:scale-[0.98] disabled:opacity-60"
+                                    >
+                                        <span x-show="!uploading">Kirim &amp; Lanjut</span>
+                                        <span x-show="uploading" style="display: none;">Mengirim...</span>
+                                    </button>
+                                </div>
+
                                 <button
                                     type="button"
-                                    @click="retake()"
-                                    :disabled="uploading"
-                                    class="rounded-xl border py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50"
-                                    style="border-color: var(--card-border); color: var(--text-primary);"
+                                    x-show="!uploading"
+                                    wire:click="skipVideo"
+                                    class="snap-muted w-full py-1.5 text-xs font-medium underline opacity-75 hover:opacity-100"
                                 >
-                                    Ulangi
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="uploadVideo()"
-                                    :disabled="uploading"
-                                    class="snap-btn-accent rounded-xl py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60"
-                                >
-                                    <span x-show="!uploading">Kirim &amp; Lanjut</span>
-                                    <span x-show="uploading" style="display: none;">Mengirim...</span>
+                                    Lewati &amp; Langsung ke Kamera Foto
                                 </button>
                             </div>
                         </template>
-
-                        <button
-                            type="button"
-                            wire:click="skipVideo"
-                            class="snap-muted w-full py-2 text-xs font-medium underline opacity-75 hover:opacity-100"
-                        >
-                            Lewati &amp; Langsung ke Kamera Foto
-                        </button>
                     </div>
                 </div>
             </div>
         @elseif ($stage === 'camera')
-            <!-- Tahap 2: Kamera Disposable Layar Penuh -->
+            <!-- Tahap 2: Kamera Disposable Kuota Foto per Tamu -->
             <div
                 wire:key="guest-camera-{{ $guestSession->id }}"
                 wire:ignore
@@ -285,144 +471,336 @@
                     deviceToken: '{{ $deviceToken }}',
                     maxPhotos: {{ $event->max_photos }},
                     initialTaken: {{ $guestSession->photos_taken }},
+                    initialThumbUrl: '{{ $photos->isNotEmpty() ? route('guest.media.thumb', ['slug' => $event->slug, 'mediaItem' => $photos->first()->id]) : '' }}',
                     eventId: {{ $event->id }}
                 })"
-                class="mx-auto flex min-h-[calc(100vh-61px)] max-w-md flex-col justify-between bg-slate-950 p-4 text-white"
+                class="relative mx-auto max-w-md px-4 py-5"
             >
-                <!-- Status Bar Kamera -->
-                <div class="flex items-center justify-between gap-2">
-                    <div class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold backdrop-blur-md">
-                        <span class="h-2 w-2 rounded-full" :class="remaining > 0 ? 'bg-emerald-400' : 'bg-rose-400'"></span>
-                        <span x-text="'Sisa ' + remaining + ' / ' + maxPhotos + ' Foto'"></span>
-                    </div>
+                <x-guest.theme-ornament :theme-key="$event->theme" />
 
-                    <div class="flex items-center gap-2">
-                        <span
-                            x-show="justSaved && pendingCount === 0"
-                            x-transition.opacity
-                            class="rounded-full bg-emerald-500/25 px-3 py-1 text-[11px] font-semibold text-emerald-300"
-                            style="display: none;"
-                        >
-                            Tersimpan!
-                        </span>
+                <div class="snap-card snap-fade-up relative z-10 overflow-hidden p-4 sm:p-5">
+                    <!-- Header Kamera & Indikator Film Kuota Foto -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="snap-muted text-[10px] font-semibold uppercase tracking-widest">
+                                    Kamera Sekali Pakai
+                                </p>
+                                <h2 class="snap-heading text-base font-bold leading-snug">
+                                    Kuota {{ $event->max_photos }} Foto / Orang
+                                </h2>
+                            </div>
 
-                        <span
-                            x-show="pendingCount > 0"
-                            class="rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-semibold text-amber-300"
-                            style="display: none;"
-                            x-text="'Mengunggah ' + pendingCount + '...'"
-                        ></span>
-
-                        <button
-                            type="button"
-                            x-show="remaining > 0 && cameraReady"
-                            @click="switchCamera()"
-                            class="rounded-full bg-white/15 p-2.5 text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95"
-                            title="Ganti Kamera"
-                        >
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Viewfinder / Quota Exhausted -->
-                <div class="relative my-4 flex-1 overflow-hidden rounded-3xl bg-slate-900">
-                    <template x-if="remaining > 0">
-                        <div class="relative h-full min-h-[420px] w-full">
-                            <video
-                                x-ref="cameraVideo"
-                                playsinline
-                                muted
-                                autoplay
-                                class="h-full w-full object-cover"
-                                :class="facingMode === 'user' ? '-scale-x-100' : ''"
-                            ></video>
-
-                            <!-- Flash Animation -->
-                            <div
-                                x-show="flashActive"
-                                x-transition.opacity.duration.150ms
-                                class="pointer-events-none absolute inset-0 bg-white"
-                                style="display: none;"
-                            ></div>
-
-                            <!-- Fallback Overlay jika WebRTC dibatasi -->
-                            <div
-                                x-show="cameraError"
-                                class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/95 p-6 text-center"
-                                style="display: none;"
-                            >
-                                <p class="text-sm text-slate-200" x-text="cameraError"></p>
-                                <label class="snap-btn-accent mt-4 cursor-pointer rounded-xl px-5 py-3 text-sm font-semibold">
-                                    Ambil Foto (Kamera HP)
-                                    <input type="file" accept="image/*" capture="environment" @change="handleNativePhoto" class="hidden">
-                                </label>
+                            <div class="snap-badge-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold">
+                                <span
+                                    class="h-2 w-2 rounded-full"
+                                    :class="remaining > 0 ? 'bg-emerald-500' : 'bg-rose-500'"
+                                ></span>
+                                <span x-text="'Sisa ' + remaining + ' / ' + maxPhotos + ' Foto'"></span>
                             </div>
                         </div>
-                    </template>
 
-                    <template x-if="remaining <= 0">
-                        <div class="snap-celebrate-pop flex h-full min-h-[420px] flex-col items-center justify-center p-6 text-center">
-                            <div class="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
-                                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <!-- Slot Roll Film Visual (Segmen untuk <= 15 foto seperti 10 foto/orang) -->
+                        <div class="mt-3">
+                            @if ($event->max_photos <= 15)
+                                <div
+                                    class="grid gap-1"
+                                    style="grid-template-columns: repeat({{ max(1, $event->max_photos) }}, minmax(0, 1fr));"
+                                >
+                                    @for ($slot = 1; $slot <= $event->max_photos; $slot++)
+                                        <span
+                                            class="h-2 rounded-full transition-all duration-300"
+                                            :class="{{ $slot }} <= photosTaken
+                                                ? 'opacity-100'
+                                                : ({{ $slot }} <= (photosTaken + pendingCount) ? 'animate-pulse bg-amber-400' : 'bg-slate-300/60')"
+                                            :style="{{ $slot }} <= photosTaken ? 'background-color: var(--accent-color);' : ''"
+                                        ></span>
+                                    @endfor
+                                </div>
+                            @else
+                                <div class="h-2 w-full overflow-hidden rounded-full bg-slate-300/60">
+                                    <div
+                                        class="h-full rounded-full transition-all duration-300"
+                                        :style="'width: ' + quotaPercent + '%; background-color: var(--accent-color);'"
+                                    ></div>
+                                </div>
+                            @endif
+
+                            <div class="mt-1.5 flex items-center justify-between text-[11px]">
+                                <span class="snap-muted font-medium" x-text="photosTaken + ' dari ' + maxPhotos + ' foto terpakai'"></span>
+
+                                <span
+                                    x-show="pendingCount > 0"
+                                    class="font-semibold text-amber-500"
+                                    style="display: none;"
+                                    x-text="'Menyimpan ' + pendingCount + ' foto...'"
+                                ></span>
+
+                                <span
+                                    x-show="justSaved && pendingCount === 0"
+                                    x-transition.opacity
+                                    class="font-semibold text-emerald-500"
+                                    style="display: none;"
+                                    x-text="'✓ Foto #' + lastSavedNumber + ' tersimpan!'"
+                                ></span>
+
+                                <span
+                                    x-show="pendingCount === 0 && !justSaved && cameraReady && remaining > 0"
+                                    class="snap-muted"
+                                    style="display: none;"
+                                    x-text="facingMode === 'user' ? 'Kamera Depan' : 'Kamera Belakang'"
+                                ></span>
                             </div>
-                            <h2 class="mt-4 text-xl font-bold">Kuota Foto Terpenuhi!</h2>
-                            <p class="mt-2 text-sm text-slate-300">
-                                Terima kasih {{ $guestSession->guest_name }} telah mengabadikan momen indah untuk {{ $event->couple_names }}.
+                        </div>
+                    </div>
+
+                    <!-- Kotak Viewfinder Foto (Abu-abu saat belum diizinkan) -->
+                    <div
+                        class="relative mt-3.5 aspect-[3/4] w-full overflow-hidden rounded-2xl transition-colors duration-300"
+                        :class="(remaining > 0 && !cameraReady && !switchingCamera)
+                            ? 'border-2 border-dashed border-slate-300 bg-slate-200'
+                            : 'bg-slate-950 shadow-inner ring-1 ring-black/10'"
+                    >
+                        <!-- Live Camera Video -->
+                        <video
+                            x-ref="cameraVideo"
+                            x-show="remaining > 0 && cameraReady"
+                            playsinline
+                            muted
+                            autoplay
+                            class="h-full w-full object-cover"
+                            :class="facingMode === 'user' ? '-scale-x-100' : ''"
+                        ></video>
+
+                        <!-- Kotak Abu-Abu Permintaan Izin Kamera (Tampil terus sampai diizinkan) -->
+                        <div
+                            x-show="remaining > 0 && !cameraReady && !switchingCamera"
+                            :class="deniedPulse ? 'snap-shake' : ''"
+                            class="absolute inset-0 flex flex-col items-center justify-center bg-slate-200 p-6 text-center text-slate-700"
+                        >
+                            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-300/80 text-slate-600 shadow-inner">
+                                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </div>
+
+                            <h3
+                                class="mt-4 text-base font-bold text-slate-800"
+                                x-text="requestingCamera ? 'Meminta Izin Kamera...' : 'Izin Kamera Diperlukan'"
+                            ></h3>
+
+                            <p
+                                class="mt-1.5 max-w-[260px] text-xs leading-relaxed text-slate-600"
+                                x-text="cameraError || 'Izinkan akses kamera browser untuk mulai memotret momen acara ini.'"
+                            ></p>
+
+                            <button
+                                type="button"
+                                @click="requestCamera(false)"
+                                :disabled="requestingCamera"
+                                class="snap-btn-accent mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs font-bold shadow-md transition active:scale-95 disabled:opacity-60"
+                            >
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                <span x-text="requestingCamera ? 'Menunggu Izin...' : 'Izinkan Kamera'"></span>
+                            </button>
+
+                            <p
+                                x-show="permissionDenied && !requestingCamera"
+                                class="mt-3.5 max-w-[265px] rounded-xl bg-white/80 px-3 py-2 text-[11px] leading-snug text-slate-600 shadow-2xs"
+                                style="display: none;"
+                            >
+                                Jika popup tidak muncul, ketuk ikon <strong>gembok / pengaturan</strong> di bilah alamat browser atas, aktifkan <strong>Kamera</strong>, lalu ketuk <strong>Izinkan Kamera</strong>.
+                            </p>
+                        </div>
+
+                        <!-- Transisi Balik Kamera -->
+                        <div
+                            x-show="switchingCamera && remaining > 0"
+                            class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/75 text-white backdrop-blur-xs"
+                            style="display: none;"
+                        >
+                            <svg class="h-8 w-8 animate-spin text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span class="mt-2 text-xs font-medium text-slate-200">Membalik kamera...</span>
+                        </div>
+
+                        <!-- HUD Viewfinder Disposable saat Kamera Siap -->
+                        <div
+                            x-show="remaining > 0 && cameraReady"
+                            class="pointer-events-none absolute inset-0"
+                            style="display: none;"
+                        >
+                            <!-- Bingkai Fokus Kamera Film -->
+                            <div class="absolute left-3.5 top-12 h-5 w-5 rounded-tl-lg border-l-2 border-t-2 border-white/40"></div>
+                            <div class="absolute right-3.5 top-12 h-5 w-5 rounded-tr-lg border-r-2 border-t-2 border-white/40"></div>
+                            <div class="absolute bottom-3.5 left-3.5 h-5 w-5 rounded-bl-lg border-b-2 border-l-2 border-white/40"></div>
+                            <div class="absolute bottom-3.5 right-3.5 h-5 w-5 rounded-br-lg border-b-2 border-r-2 border-white/40"></div>
+
+                            <!-- Titik Fokus Tengah -->
+                            <div class="absolute left-1/2 top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center opacity-35">
+                                <span class="block h-3 w-[1.5px] bg-white"></span>
+                                <span class="absolute block h-[1.5px] w-3 bg-white"></span>
+                            </div>
+
+                            <!-- HUD Atas: Nomor Frame Film & Tombol Cepat Flip -->
+                            <div class="pointer-events-auto absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-amber-300 backdrop-blur-md">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                                    <span x-text="'FRAME ' + String(nextFrameNumber).padStart(2, '0') + '/' + String(maxPhotos).padStart(2, '0')"></span>
+                                </span>
+
+                                <button
+                                    type="button"
+                                    @click="switchCamera()"
+                                    :disabled="switchingCamera"
+                                    class="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-black/70 active:scale-95"
+                                    title="Balik Kamera Depan / Belakang"
+                                >
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span x-text="facingMode === 'user' ? 'Depan' : 'Belakang'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Animasi Blitz / Shutter Flash -->
+                        <div
+                            x-show="flashActive"
+                            x-transition.opacity.duration.150ms
+                            class="pointer-events-none absolute inset-0 z-30 bg-white"
+                            style="display: none;"
+                        ></div>
+
+                        <!-- Tampilan saat Kuota Foto Penuh -->
+                        <div
+                            x-show="remaining <= 0"
+                            class="snap-celebrate-pop absolute inset-0 flex flex-col items-center justify-center bg-slate-900 p-6 text-center text-white"
+                            style="display: none;"
+                        >
+                            <div class="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
+                                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
+                            </div>
+                            <span class="mt-3 rounded-full bg-white/10 px-3 py-1 font-mono text-[11px] font-semibold text-amber-300">
+                                {{ $event->max_photos }} / {{ $event->max_photos }} FOTO SELESAI
+                            </span>
+                            <h2 class="mt-3 text-xl font-bold">Kuota Foto Terpenuhi!</h2>
+                            <p class="mt-2 text-xs leading-relaxed text-slate-300">
+                                Terima kasih {{ $guestSession->guest_name }} telah mengabadikan momen spesial untuk {{ $event->couple_names }}.
                             </p>
                             <button
                                 type="button"
                                 wire:click="setStage('gallery')"
-                                class="snap-btn-accent mt-6 rounded-xl px-6 py-3 text-sm font-semibold transition active:scale-[0.98]"
+                                class="snap-btn-accent mt-5 rounded-xl px-5 py-3 text-xs font-bold shadow-md transition active:scale-[0.98]"
                             >
                                 Lihat &amp; Unduh Hasil Fotoku
                             </button>
                         </div>
-                    </template>
-                </div>
+                    </div>
 
-                <!-- Error Retry Bar -->
-                <div
-                    x-show="failedItems.length > 0"
-                    class="mb-3 flex items-center justify-between rounded-xl bg-rose-500/20 px-4 py-2.5 text-xs text-rose-200"
-                    style="display: none;"
-                >
-                    <span x-text="failedItems.length + ' foto gagal terkirim.'"></span>
-                    <button type="button" @click="retryFailed()" class="rounded-lg bg-rose-600 px-3 py-1 font-semibold text-white">
-                        Coba Ulang
-                    </button>
-                </div>
-
-                <!-- Analog Shutter Bar -->
-                <div class="flex items-center justify-between px-4 pb-3 pt-1">
-                    <button
-                        type="button"
-                        wire:click="setStage('gallery')"
-                        class="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-xs font-semibold text-white transition active:scale-95"
-                        title="Hasil Fotoku"
+                    <!-- Bar Coba Ulang Jika Gagal Upload -->
+                    <div
+                        x-show="failedItems.length > 0"
+                        class="mt-3 flex items-center justify-between rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-600"
+                        style="display: none;"
                     >
-                        Galeri
-                    </button>
+                        <span class="font-medium" x-text="failedItems.length + ' foto belum terkirim.'"></span>
+                        <button type="button" @click="retryFailed()" class="rounded-lg bg-rose-600 px-3 py-1 font-semibold text-white transition active:scale-95">
+                            Coba Ulang
+                        </button>
+                    </div>
 
-                    <button
-                        type="button"
-                        @click="capturePhoto()"
-                        :disabled="remaining <= 0 || !cameraReady"
-                        class="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white p-1.5 transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
-                        title="Ambil Foto"
-                    >
-                        <span class="h-full w-full rounded-full bg-white shadow-inner"></span>
-                    </button>
+                    <!-- Dock Kontrol Bawah Kamera Disposable -->
+                    <div class="mt-4">
+                        <div class="grid grid-cols-3 items-center">
+                            <!-- Kiri: Thumbnail & Galeri Hasil Fotoku -->
+                            <div class="flex justify-start">
+                                <button
+                                    type="button"
+                                    wire:click="setStage('gallery')"
+                                    class="flex flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-xs font-semibold transition active:scale-95"
+                                    style="color: var(--text-muted);"
+                                    title="Lihat Hasil Fotoku"
+                                >
+                                    <span class="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border shadow-2xs" style="border-color: var(--card-border); background-color: var(--bg-primary); color: var(--text-primary);">
+                                        <template x-if="latestThumbUrl">
+                                            <img :src="latestThumbUrl" alt="Foto Terakhir" class="h-full w-full object-cover">
+                                        </template>
+                                        <template x-if="!latestThumbUrl">
+                                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                            </svg>
+                                        </template>
+                                        <span
+                                            x-show="photosTaken > 0"
+                                            class="snap-btn-accent absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-bl-lg px-1 text-[10px] font-bold"
+                                            style="display: none;"
+                                            x-text="photosTaken"
+                                        ></span>
+                                    </span>
+                                    <span class="text-[11px]">Hasil Foto</span>
+                                </button>
+                            </div>
 
-                    <label class="flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-[11px] font-semibold text-white transition active:scale-95" title="Kamera Native">
-                        HP
-                        <input type="file" accept="image/*" capture="environment" @change="handleNativePhoto" class="hidden" :disabled="remaining <= 0">
-                    </label>
+                            <!-- Tengah: Tombol Jepret (Shutter) -->
+                            <div class="flex flex-col items-center">
+                                <button
+                                    type="button"
+                                    @click="capturePhoto()"
+                                    :disabled="remaining <= 0 || !cameraReady || capturing"
+                                    class="flex h-[76px] w-[76px] items-center justify-center rounded-full border-4 p-1.5 shadow-sm transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
+                                    :style="(cameraReady && remaining > 0) ? 'border-color: var(--accent-color);' : 'border-color: #cbd5e1;'"
+                                    title="Ambil Foto"
+                                >
+                                    <span
+                                        class="flex h-full w-full items-center justify-center rounded-full transition"
+                                        :class="(cameraReady && remaining > 0) ? 'snap-btn-accent shadow-inner' : 'bg-slate-400 text-white'"
+                                    >
+                                        <svg class="h-6 w-6 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        </svg>
+                                    </span>
+                                </button>
+                            </div>
+
+                            <!-- Kanan: Tombol Flip Kamera Depan / Belakang -->
+                            <div class="flex justify-end">
+                                <button
+                                    type="button"
+                                    @click="switchCamera()"
+                                    :disabled="remaining <= 0 || !cameraReady || switchingCamera"
+                                    class="flex flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-xs font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                                    style="color: var(--text-muted);"
+                                    title="Balik Kamera Depan / Belakang"
+                                >
+                                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl border shadow-2xs transition" style="border-color: var(--card-border); background-color: var(--bg-primary); color: var(--text-primary);">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                        </svg>
+                                    </span>
+                                    <span class="text-[11px]" x-text="facingMode === 'user' ? 'Depan' : 'Belakang'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <p
+                            class="snap-muted mt-2 text-center text-[11px] font-medium"
+                            x-text="remaining <= 0
+                                ? 'Seluruh kuota foto Anda telah terpakai'
+                                : (!cameraReady ? 'Izinkan kamera terlebih dahulu untuk mulai memotret' : 'Ketuk tombol tengah untuk memotret momen')"
+                        ></p>
+                    </div>
                 </div>
             </div>
         @else
             <!-- Tahap 3: Galeri Pribadi (Hasil Fotoku) -->
-            <div class="relative mx-auto max-w-md space-y-5 px-4 py-6">
+            <div wire:key="guest-gallery-{{ $guestSession->id }}" class="relative mx-auto max-w-md space-y-5 px-4 py-6">
                 <x-guest.theme-ornament :theme-key="$event->theme" />
 
                 @if ($remainingPhotos <= 0)

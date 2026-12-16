@@ -254,6 +254,16 @@
     animation: snapSparkleFloat 1100ms ease-out infinite;
 }
 
+@keyframes snapShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.snap-shake {
+    animation: snapShake 280ms ease-in-out;
+}
+
 /* Print-ready Poster Styling */
 @media print {
     @page {

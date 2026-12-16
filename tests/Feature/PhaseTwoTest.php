@@ -224,4 +224,26 @@ class PhaseTwoTest extends TestCase
             'photo' => UploadedFile::fake()->image('anon.jpg', 800, 600),
         ])->assertUnauthorized();
     }
+
+    public function test_video_and_ten_photo_camera_stages_render_permission_prompt_and_flip_controls(): void
+    {
+        $event = $this->createEvent([
+            'enable_greeting_video' => true,
+            'max_photos' => 10,
+        ]);
+
+        Livewire::test(EventExperience::class, ['slug' => $event->slug])
+            ->set('guestName', 'Dina')
+            ->call('startSession')
+            ->assertSet('stage', 'video')
+            ->assertSee('Izinkan Kamera')
+            ->assertSee('bg-slate-200', false)
+            ->assertSee('switchCamera()', false)
+            ->call('skipVideo')
+            ->assertSet('stage', 'camera')
+            ->assertSee('Kuota 10 Foto / Orang')
+            ->assertSee('Izinkan Kamera')
+            ->assertSee('bg-slate-200', false)
+            ->assertSee('switchCamera()', false);
+    }
 }
