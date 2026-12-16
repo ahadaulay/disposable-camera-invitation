@@ -264,6 +264,15 @@
     animation: snapShake 280ms ease-in-out;
 }
 
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 /* Print-ready Poster Styling */
 @media print {
     @page {

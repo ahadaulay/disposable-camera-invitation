@@ -129,7 +129,7 @@ class EventExperience extends Component
             $stage = 'camera';
         }
 
-        if (in_array($stage, ['video', 'camera', 'gallery'], true)) {
+        if (in_array($stage, ['video', 'camera', 'gallery', 'photobooth'], true)) {
             $this->stage = $stage;
         }
     }

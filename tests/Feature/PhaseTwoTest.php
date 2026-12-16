@@ -227,12 +227,14 @@ class PhaseTwoTest extends TestCase
 
     public function test_video_and_ten_photo_camera_stages_render_permission_prompt_and_flip_controls(): void
     {
+        Storage::fake('local');
+
         $event = $this->createEvent([
             'enable_greeting_video' => true,
             'max_photos' => 10,
         ]);
 
-        Livewire::test(EventExperience::class, ['slug' => $event->slug])
+        $component = Livewire::test(EventExperience::class, ['slug' => $event->slug])
             ->set('guestName', 'Dina')
             ->call('startSession')
             ->assertSet('stage', 'video')
@@ -243,7 +245,27 @@ class PhaseTwoTest extends TestCase
             ->assertSet('stage', 'camera')
             ->assertSee('Kuota 10 Foto / Orang')
             ->assertSee('Izinkan Kamera')
+            ->assertSee('Menu Efek')
+            ->assertSee('onEffectOrbTap', false)
+            ->assertSee('effectWheel', false)
             ->assertSee('bg-slate-200', false)
-            ->assertSee('switchCamera()', false);
+            ->assertSee('switchCamera()', false)
+            ->call('setStage', 'photobooth')
+            ->assertSet('stage', 'photobooth')
+            ->assertSee('Belum Ada Foto untuk Photobooth');
+
+        $token = $component->get('deviceToken');
+
+        $this->postJson(route('guest.media.photos', ['slug' => $event->slug]), [
+            'photo' => UploadedFile::fake()->image('pose1.jpg', 900, 1200),
+            'device_token' => $token,
+        ])->assertCreated();
+
+        $component->call('refreshMediaState')
+            ->call('setStage', 'photobooth')
+            ->assertSet('stage', 'photobooth')
+            ->assertSee('Template Photobooth')
+            ->assertSee('snapmomenPhotobooth', false)
+            ->assertSee('Unduh Foto Photobooth (PNG HD)');
     }
 }

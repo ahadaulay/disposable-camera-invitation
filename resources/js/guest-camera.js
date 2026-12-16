@@ -1,3 +1,256 @@
+const CAMERA_EFFECTS = [
+    {
+        id: 'normal',
+        name: 'Normal',
+        hint: 'Warna asli kamera',
+        icon: '○',
+        orbBg: 'linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%)',
+        orbText: '#334155',
+        videoFilter: 'none',
+        overlayCss: '',
+        recipe: null,
+    },
+    {
+        id: 'cerah-wajah',
+        name: 'Cerah Wajah',
+        hint: 'Pencerah wajah alami & halus',
+        icon: '✨',
+        orbBg: 'linear-gradient(135deg, #fffbeb 0%, #fde68a 52%, #fbcfe8 100%)',
+        orbText: '#78350f',
+        videoFilter: 'brightness(1.11) contrast(0.97) saturate(1.06)',
+        overlayCss: 'background: radial-gradient(circle at 50% 42%, rgba(255,250,245,0.22) 0%, rgba(255,228,230,0.08) 72%, transparent 100%); mix-blend-mode: screen;',
+        recipe: { gamma: 0.85, contrast: 0.98, saturation: 1.06, rGain: 1.02, gGain: 1.01, bGain: 1.01, lipBoost: 0.25, lipTone: 'rose', softGlow: 0.28 },
+    },
+    {
+        id: 'rona-bibir',
+        name: 'Rona Bibir',
+        hint: 'Bibir merah muda segar & wajah cerah',
+        icon: '💋',
+        orbBg: 'linear-gradient(135deg, #ffe4e6 0%, #fb7185 52%, #e11d48 100%)',
+        orbText: '#ffffff',
+        videoFilter: 'url(#snap-fx-rosy-lips) brightness(1.08) contrast(1.02) saturate(1.12)',
+        overlayCss: 'background: radial-gradient(circle at 50% 50%, rgba(255,241,242,0.16) 0%, rgba(244,63,94,0.10) 100%); mix-blend-mode: soft-light;',
+        recipe: { gamma: 0.88, contrast: 1.03, saturation: 1.08, rGain: 1.03, gGain: 0.99, bGain: 1.01, lipBoost: 1.15, lipTone: 'rose', softGlow: 0.22 },
+    },
+    {
+        id: 'peach-lip',
+        name: 'Peach Lip',
+        hint: 'Rona bibir & pipi peach hangat',
+        icon: '🍑',
+        orbBg: 'linear-gradient(135deg, #ffedd5 0%, #fdba74 48%, #fb7185 100%)',
+        orbText: '#7c2d12',
+        videoFilter: 'url(#snap-fx-peach-lip) brightness(1.09) contrast(1.01) saturate(1.14)',
+        overlayCss: 'background: linear-gradient(180deg, rgba(255,237,213,0.18) 0%, rgba(253,164,175,0.15) 100%); mix-blend-mode: soft-light;',
+        recipe: { gamma: 0.87, contrast: 1.01, saturation: 1.10, rGain: 1.05, gGain: 1.01, bGain: 0.96, lipBoost: 1.08, lipTone: 'peach', softGlow: 0.26 },
+    },
+    {
+        id: 'korean-glow',
+        name: 'Korean Glow',
+        hint: 'Kulit porselen cerah + bibir berry',
+        icon: '🌸',
+        orbBg: 'linear-gradient(135deg, #fdf4ff 0%, #f5d0fe 48%, #f472b6 100%)',
+        orbText: '#701a75',
+        videoFilter: 'url(#snap-fx-korean-glow) brightness(1.12) contrast(0.98) saturate(1.08)',
+        overlayCss: 'background: radial-gradient(circle at 50% 40%, rgba(253,244,255,0.24) 0%, rgba(244,114,182,0.10) 100%); mix-blend-mode: screen;',
+        recipe: { gamma: 0.83, contrast: 0.99, saturation: 1.05, rGain: 1.02, gGain: 1.01, bGain: 1.05, lipBoost: 1.0, lipTone: 'berry', softGlow: 0.32 },
+    },
+    {
+        id: 'merona',
+        name: 'Merona',
+        hint: 'Pipi & bibir merona lembut ala TikTok',
+        icon: '🌷',
+        orbBg: 'linear-gradient(135deg, #fce7f3 0%, #f472b6 52%, #db2777 100%)',
+        orbText: '#ffffff',
+        videoFilter: 'url(#snap-fx-rosy-lips) brightness(1.09) contrast(1.0) saturate(1.16)',
+        overlayCss: 'background: radial-gradient(circle at 50% 52%, rgba(251,113,133,0.18) 0%, rgba(255,228,230,0.10) 75%, transparent 100%); mix-blend-mode: soft-light;',
+        recipe: { gamma: 0.87, contrast: 1.0, saturation: 1.12, rGain: 1.04, gGain: 0.98, bGain: 1.02, lipBoost: 1.28, lipTone: 'rose', softGlow: 0.28 },
+    },
+    {
+        id: 'golden-hour',
+        name: 'Golden Hour',
+        hint: 'Cahaya senja hangat keemasan',
+        icon: '☀️',
+        orbBg: 'linear-gradient(135deg, #fef3c7 0%, #f59e0b 55%, #ea580c 100%)',
+        orbText: '#ffffff',
+        videoFilter: 'brightness(1.06) contrast(1.05) saturate(1.18) sepia(0.18)',
+        overlayCss: 'background: linear-gradient(135deg, rgba(251,191,36,0.24) 0%, rgba(249,115,22,0.10) 55%, rgba(120,53,15,0.14) 100%); mix-blend-mode: soft-light;',
+        recipe: { gamma: 0.91, contrast: 1.06, saturation: 1.16, rGain: 1.08, gGain: 1.02, bGain: 0.90, lipBoost: 0.35, lipTone: 'peach', softGlow: 0.20, warmFlare: true },
+    },
+    {
+        id: 'disposable-98',
+        name: 'Disposable',
+        hint: 'Tone kamera film analog klasik',
+        icon: '🎞️',
+        orbBg: 'linear-gradient(135deg, #d9f99d 0%, #34d399 48%, #0f766e 100%)',
+        orbText: '#ffffff',
+        videoFilter: 'contrast(1.10) brightness(1.04) saturate(0.92) sepia(0.16) hue-rotate(-6deg)',
+        overlayCss: 'background: radial-gradient(circle, rgba(254,243,199,0.06) 48%, rgba(15,23,42,0.38) 100%);',
+        recipe: { gamma: 0.95, contrast: 1.12, saturation: 0.92, rGain: 1.03, gGain: 1.04, bGain: 0.92, fadeBlack: 20, vignette: 0.32 },
+    },
+    {
+        id: 'dreamy-soft',
+        name: 'Dreamy',
+        hint: 'Glow lembut romantis berkilau',
+        icon: '☁️',
+        orbBg: 'linear-gradient(135deg, #e0e7ff 0%, #c4b5fd 50%, #fbcfe8 100%)',
+        orbText: '#4c1d95',
+        videoFilter: 'brightness(1.10) contrast(0.94) saturate(1.05)',
+        overlayCss: 'background: radial-gradient(circle, rgba(255,255,255,0.26) 0%, rgba(243,232,255,0.16) 100%); mix-blend-mode: screen;',
+        recipe: { gamma: 0.86, contrast: 0.94, saturation: 1.04, rGain: 1.02, gGain: 1.0, bGain: 1.04, lipBoost: 0.35, lipTone: 'rose', softGlow: 0.42 },
+    },
+    {
+        id: 'vivid-pop',
+        name: 'Vivid Pop',
+        hint: 'Warna tajam, cerah, dan segar',
+        icon: '🌈',
+        orbBg: 'linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #f43f5e 100%)',
+        orbText: '#ffffff',
+        videoFilter: 'brightness(1.05) contrast(1.12) saturate(1.28)',
+        overlayCss: '',
+        recipe: { gamma: 0.94, contrast: 1.14, saturation: 1.28, rGain: 1.01, gGain: 1.01, bGain: 1.01 },
+    },
+    {
+        id: 'classic-bw',
+        name: 'Hitam Putih',
+        hint: 'Monokrom klasik elegan',
+        icon: '🖤',
+        orbBg: 'linear-gradient(135deg, #f8fafc 0%, #64748b 48%, #0f172a 100%)',
+        orbText: '#ffffff',
+        videoFilter: 'grayscale(1) contrast(1.18) brightness(1.04)',
+        overlayCss: 'background: radial-gradient(circle, transparent 55%, rgba(0,0,0,0.34) 100%);',
+        recipe: { gamma: 0.94, contrast: 1.18, grayscale: true, vignette: 0.28 },
+    },
+];
+
+function applyCanvasEffect(canvas, ctx, recipe) {
+    if (!recipe) return;
+
+    const width = canvas.width;
+    const height = canvas.height;
+    const imgData = ctx.getImageData(0, 0, width, height);
+    const data = imgData.data;
+
+    const gamma = recipe.gamma || 1;
+    const contrast = recipe.contrast || 1;
+    const saturation = recipe.saturation ?? 1;
+    const rGain = recipe.rGain || 1;
+    const gGain = recipe.gGain || 1;
+    const bGain = recipe.bGain || 1;
+    const fadeBlack = recipe.fadeBlack || 0;
+    const lipBoost = recipe.lipBoost || 0;
+    const lipTone = recipe.lipTone || 'rose';
+    const isGray = Boolean(recipe.grayscale);
+
+    // Precompute 256-level gamma + contrast + faded-black curve
+    const curve = new Float32Array(256);
+    for (let v = 0; v < 256; v++) {
+        let norm = Math.pow(v / 255, gamma);
+        norm = (norm - 0.5) * contrast + 0.5;
+        let out = norm * 255;
+        if (fadeBlack > 0) {
+            out = fadeBlack + (out * (255 - fadeBlack)) / 255;
+        }
+        curve[v] = out < 0 ? 0 : out > 255 ? 255 : out;
+    }
+
+    for (let i = 0; i < data.length; i += 4) {
+        let r = curve[data[i]] * rGain;
+        let g = curve[data[i + 1]] * gGain;
+        let b = curve[data[i + 2]] * bGain;
+
+        if (isGray) {
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            data[i] = data[i + 1] = data[i + 2] = lum;
+            continue;
+        }
+
+        // Selective lip & cheek blush enhancer (targets red-dominant natural lip/blush tones without tinting white/green/gold backgrounds)
+        if (lipBoost > 0 && r > g + 15 && g < 232) {
+            const rgMask = Math.min(1, (r - g - 15) / 52);
+            const hlMask = Math.min(1, (235 - g) / 88);
+            const mask = rgMask * hlMask * lipBoost;
+
+            if (lipTone === 'peach') {
+                r += 20 * mask;
+                g += 3 * mask;
+                b -= 8 * mask;
+            } else if (lipTone === 'berry') {
+                r += 16 * mask;
+                g -= 11 * mask;
+                b += 12 * mask;
+            } else {
+                r += 19 * mask;
+                g -= 10 * mask;
+                b += 6 * mask;
+            }
+        }
+
+        if (saturation !== 1) {
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            r = lum + (r - lum) * saturation;
+            g = lum + (g - lum) * saturation;
+            b = lum + (b - lum) * saturation;
+        }
+
+        data[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    // Soft-skin diffusion bloom pass (Pro-Mist / beauty smoothing without blurring eye edges)
+    if (recipe.softGlow > 0) {
+        const blurW = Math.max(32, Math.round(width / 10));
+        const blurH = Math.max(32, Math.round(height / 10));
+        const glowCanvas = document.createElement('canvas');
+        glowCanvas.width = blurW;
+        glowCanvas.height = blurH;
+        const glowCtx = glowCanvas.getContext('2d');
+        glowCtx.imageSmoothingEnabled = true;
+        glowCtx.drawImage(canvas, 0, 0, blurW, blurH);
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.globalAlpha = recipe.softGlow;
+        ctx.drawImage(glowCanvas, 0, 0, width, height);
+
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = recipe.softGlow * 0.28;
+        ctx.drawImage(glowCanvas, 0, 0, width, height);
+        ctx.restore();
+    }
+
+    // Warm Golden Hour corner sun flare
+    if (recipe.warmFlare) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const flare = ctx.createRadialGradient(width * 0.15, height * 0.12, 10, width * 0.15, height * 0.12, Math.max(width, height) * 0.72);
+        flare.addColorStop(0, 'rgba(253, 186, 116, 0.28)');
+        flare.addColorStop(0.5, 'rgba(251, 146, 60, 0.10)');
+        flare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = flare;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+    }
+
+    // Optical analog lens vignette
+    if (recipe.vignette > 0) {
+        ctx.save();
+        const cx = width / 2;
+        const cy = height / 2;
+        const outerR = Math.hypot(cx, cy);
+        const vig = ctx.createRadialGradient(cx, cy, outerR * 0.48, cx, cy, outerR);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, `rgba(10, 12, 18, ${recipe.vignette})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+    }
+}
+
 function isSecureCameraContext() {
     return window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
 }
@@ -85,7 +338,6 @@ async function openCameraStream({
         }
     }
 
-    // Fallback tanpa audio jika perangkat tidak memiliki mikrofon (mis. PC dengan webcam saja)
     if (withAudio && lastError && !isPermissionError(lastError)) {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: facingMode }, width: { ideal: idealWidth }, height: { ideal: idealHeight } },
@@ -459,6 +711,22 @@ window.snapmomenPhotoCamera = function (config) {
         cleanupWatcher: null,
         pageHideHandler: null,
 
+        // 10 Preset Efek Kamera + Shutter Geser ala Instagram
+        effects: CAMERA_EFFECTS,
+        activeEffectIndex: 0,
+        showEffectMenu: false,
+        wheelStep: 68,
+        isDraggingWheel: false,
+        wheelDidDrag: false,
+        dragStartX: 0,
+        dragStartScroll: 0,
+        effectToastVisible: false,
+        effectToastTimer: null,
+
+        get activeEffect() {
+            return this.effects[this.activeEffectIndex] || this.effects[0];
+        },
+
         get remaining() {
             return Math.max(0, this.maxPhotos - this.photosTaken - this.pendingCount);
         },
@@ -501,6 +769,92 @@ window.snapmomenPhotoCamera = function (config) {
                 this.pageHideHandler = null;
             }
             if (this.savedTimer) clearTimeout(this.savedTimer);
+            if (this.effectToastTimer) clearTimeout(this.effectToastTimer);
+        },
+
+        flashEffectToast() {
+            this.effectToastVisible = true;
+            if (this.effectToastTimer) clearTimeout(this.effectToastTimer);
+            this.effectToastTimer = setTimeout(() => {
+                this.effectToastVisible = false;
+            }, 1500);
+        },
+
+        onEffectScroll() {
+            const el = this.$refs.effectWheel;
+            if (!el) return;
+            const idx = Math.max(0, Math.min(this.effects.length - 1, Math.round(el.scrollLeft / this.wheelStep)));
+            if (idx !== this.activeEffectIndex) {
+                this.activeEffectIndex = idx;
+                this.flashEffectToast();
+            }
+        },
+
+        selectEffect(idx, smooth = true) {
+            const clamped = Math.max(0, Math.min(this.effects.length - 1, idx));
+            this.activeEffectIndex = clamped;
+            this.flashEffectToast();
+
+            const el = this.$refs.effectWheel;
+            if (el) {
+                el.scrollTo({
+                    left: clamped * this.wheelStep,
+                    behavior: smooth ? 'smooth' : 'auto',
+                });
+            }
+        },
+
+        onEffectOrbTap(idx) {
+            if (this.wheelDidDrag) {
+                this.wheelDidDrag = false;
+                return;
+            }
+
+            if (idx === this.activeEffectIndex) {
+                this.capturePhoto();
+            } else {
+                this.selectEffect(idx, true);
+            }
+        },
+
+        startWheelDrag(event) {
+            const el = this.$refs.effectWheel;
+            if (!el) return;
+            this.isDraggingWheel = true;
+            this.wheelDidDrag = false;
+            this.dragStartX = event.clientX;
+            this.dragStartScroll = el.scrollLeft;
+        },
+
+        moveWheelDrag(event) {
+            if (!this.isDraggingWheel) return;
+            const el = this.$refs.effectWheel;
+            if (!el) return;
+            const delta = event.clientX - this.dragStartX;
+            if (Math.abs(delta) > 5) {
+                this.wheelDidDrag = true;
+            }
+            el.scrollLeft = this.dragStartScroll - delta;
+        },
+
+        endWheelDrag() {
+            if (!this.isDraggingWheel) return;
+            this.isDraggingWheel = false;
+            const el = this.$refs.effectWheel;
+            if (!el) return;
+            const targetIdx = Math.max(0, Math.min(this.effects.length - 1, Math.round(el.scrollLeft / this.wheelStep)));
+            this.selectEffect(targetIdx, true);
+            setTimeout(() => {
+                this.wheelDidDrag = false;
+            }, 60);
+        },
+
+        onWheelHorizontal(event) {
+            const el = this.$refs.effectWheel;
+            if (!el) return;
+            const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+            if (delta === 0) return;
+            el.scrollLeft += delta;
         },
 
         releaseTracks() {
@@ -584,7 +938,8 @@ window.snapmomenPhotoCamera = function (config) {
 
             try {
                 const mirror = this.facingMode === 'user';
-                const blob = await this.compressToJpeg(video, video.videoWidth, video.videoHeight, mirror);
+                const recipe = this.activeEffect?.recipe || null;
+                const blob = await this.compressToJpeg(video, video.videoWidth, video.videoHeight, mirror, recipe);
                 if (blob) {
                     this.enqueueUpload(blob);
                 }
@@ -593,7 +948,7 @@ window.snapmomenPhotoCamera = function (config) {
             }
         },
 
-        compressToJpeg(source, srcWidth, srcHeight, mirror = false) {
+        compressToJpeg(source, srcWidth, srcHeight, mirror = false, recipe = null) {
             return new Promise((resolve) => {
                 const maxDim = 1920;
                 let width = srcWidth;
@@ -610,15 +965,21 @@ window.snapmomenPhotoCamera = function (config) {
                 const canvas = document.createElement('canvas');
                 canvas.width = width;
                 canvas.height = height;
-                const ctx = canvas.getContext('2d');
+                const ctx = canvas.getContext('2d', { willReadFrequently: Boolean(recipe) });
 
+                ctx.save();
                 if (mirror) {
                     ctx.translate(width, 0);
                     ctx.scale(-1, 1);
                 }
                 ctx.drawImage(source, 0, 0, width, height);
+                ctx.restore();
 
-                canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.86);
+                if (recipe) {
+                    applyCanvasEffect(canvas, ctx, recipe);
+                }
+
+                canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.88);
             });
         },
 
